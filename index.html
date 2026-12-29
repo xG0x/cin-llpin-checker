@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIN / LLPIN Checker</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>CIN / LLPIN Checker</h1>
+      <p class="subtitle">Check Indian company (CIN) and LLP (LLPIN) format offline in your browser using Rust + WebAssembly.</p>
+    </header>
+
+    <section class="card" aria-label="Input form">
+      <form id="check-form" novalidate>
+        <label for="id-input" class="label">Enter CIN (21 characters) or LLPIN (AAA-1234)</label>
+        <div class="input-row">
+          <input
+            id="id-input"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="e.g. L17110MH1973PLC019786 or AAA-1234"
+          />
+          <button id="check-btn" type="submit" class="btn btn-primary">Check</button>
+        </div>
+        <div class="helper-row">
+          <button id="example-btn" type="button" class="btn btn-secondary">Try example</button>
+          <button id="clear-btn" type="button" class="btn btn-ghost">Clear</button>
+          <span id="char-count" class="char-count">0 chars</span>
+        </div>
+      </form>
+      <p id="wasm-status" class="wasm-status">Loading WebAssembly…</p>
+    </section>
+
+    <section id="result-section" class="card hidden" aria-live="polite">
+      <div id="status-banner" class="banner"></div>
+
+      <p id="category-msg" class="category-msg hidden"></p>
+
+      <div id="segments-wrapper" class="hidden">
+        <h2 class="section-title">Segment Breakdown</h2>
+        <p class="hint">Hover or tap any segment to see what it means.</p>
+        <div id="segments-grid" class="segments-grid"></div>
+        <div id="segment-detail" class="segment-detail hidden"></div>
+      </div>
+
+      <div id="decoded-wrapper" class="hidden">
+        <h2 class="section-title">Decoded Details</h2>
+        <dl id="decoded-grid" class="decoded-grid"></dl>
+        <p id="llpin-note" class="info-note hidden"></p>
+      </div>
+
+      <div id="warnings-wrapper" class="hidden">
+        <h2 class="section-title warning-title">Warnings</h2>
+        <ul id="warnings-list" class="msg-list warning-list"></ul>
+      </div>
+
+      <div id="errors-wrapper" class="hidden">
+        <h2 class="section-title error-title">Errors Found</h2>
+        <ul id="errors-list" class="msg-list error-list"></ul>
+      </div>
+
+      <p id="disclaimer" class="disclaimer">Format check only. Does not confirm the company exists.</p>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

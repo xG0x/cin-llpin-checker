@@ -1,0 +1,10 @@
+# Rust build artifacts (large, not needed for deploy)
+/target
+
+# Note: pkg/ is intentionally kept in git for zero-build static deployment.
+# wasm-pack creates pkg/.gitignore containing "*"; remove it after every build.
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.log

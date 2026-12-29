@@ -1,0 +1,108 @@
+[2026-12-30 01:55 IST] Step 1: Tool Installation & Project Folder Setup
+What was done:
+- Created project folder: C:\Users\ZORO\Projects\cin-llpin-checker
+- Checked for Visual Studio C++ Build Tools (vswhere.exe not found; not installed)
+- Installed rustup 1.29.3 via winget (Rustlang.Rustup), bringing rustc 1.101.0 and cargo 1.101.0
+- Added wasm32-unknown-unknown target via rustup target add
+- Installed prebuilt wasm-pack 0.15.2 binary (x86_64-pc-windows-msvc) into %USERPROFILE%\.cargo\bin\wasm-pack.exe
+- Verified versions: rustup 1.29.3, rustc 1.101.0, cargo 1.101.0, wasm32-unknown-unknown target, wasm-pack 0.15.2, git 2.56.1.windows.2
+Files changed:
+- Created WORKLOG.txt
+Decision and reason:
+- Used C:\Users\ZORO\Projects\cin-llpin-checker per user approval instead of the default scratch folder.
+- Installed the official prebuilt wasm-pack tar.gz release instead of compiling via cargo install so Visual Studio C++ Build Tools were not needed for this step.
+- Did not install Visual Studio C++ Build Tools (user asked to be told before installing them).
+Mistake found and how it was fixed:
+- winget search wasm-pack returned no package; switched to the official wasm-bindgen/wasm-pack GitHub release archive (v0.15.2).
+--------------------------------------------------------------------------------
+[2026-12-30 02:04 IST] Step 2: VS Build Tools & Rust/WASM Hello World
+What was done:
+- Installed Visual Studio 2022 Build Tools (17.14.47) with Microsoft.VisualStudio.Workload.VCTools via winget
+- Created minimal Hello World project files: Cargo.toml, src/lib.rs, .gitignore, index.html, style.css, app.js
+- Built WASM package with: wasm-pack build --target web (completed in 57.29s; cin_llpin_checker_bg.wasm is 15476 bytes)
+- Found and removed pkg/.gitignore (contained "*")
+- Ran git init and verified with git status --short -u that all 5 pkg/ files are visible to git and target/ is ignored
+- Served locally with python -m http.server 8080 --bind 127.0.0.1 and verified in browser: status displayed "Hello, FileSure! Rust + WASM is working." with no console errors
+- Stopped local HTTP server after verification
+Files changed:
+- Created Cargo.toml, Cargo.lock, src/lib.rs, .gitignore, index.html, style.css, app.js
+- Generated pkg/ (cin_llpin_checker.js, cin_llpin_checker.d.ts, cin_llpin_checker_bg.wasm, cin_llpin_checker_bg.wasm.d.ts, package.json); removed pkg/.gitignore
+- Updated WORKLOG.txt
+Decision and reason:
+- Kept pkg/ at root and tracked in git so static hosts can deploy directly with zero build step.
+- Used textContent only in app.js to safely render output from Rust/WASM.
+- Used no regex crate in Cargo.toml (only wasm-bindgen = "0.2").
+Mistake found and how it was fixed:
+- wasm-pack generated pkg/.gitignore containing "*"; removed it so pkg/ files remain tracked by git.
+--------------------------------------------------------------------------------
+[2026-12-30 02:11 IST] Step 3: Core Rust CIN / LLPIN Validator & Unit Tests
+What was done:
+- Added serde (derive) and serde_json to Cargo.toml (still no regex crate)
+- Implemented validate_id_core() and #[wasm_bindgen] pub fn validate_id(input: &str) -> String in src/lib.rs
+- Returns one structured ValidationResult JSON object containing: valid, input, kind, error_category, errors (position, segment, value, reason), warnings (Unrecognised code), decoded (entity_type, fields, LLPIN note, segments list), and disclaimer
+- Safe input guards: trims whitespace, handles empty/very long (>64 chars), rejects non-ASCII before any byte slicing so slicing can never panic, uppercases ASCII
+- Added lookup_state() and lookup_company_type() per approved list:
+  - Included PN (Maharashtra, RoC Pune) and TZ (Tamil Nadu, RoC Coimbatore)
+  - Marked OPC and NPL as confirmed from examples
+  - Kept OR/OD, TG/TS, UR/UT
+  - Left out ME, MR, AD, BH, MI (unknown codes trigger "Unrecognised code" warning, not invalid)
+- Kept 10 unit tests in src/lib.rs covering valid CIN, lowercase/trimming, PN/TZ/OPC/NPL and old/new state codes, unknown/excluded warnings, exact error positions for CIN and LLPIN, valid LLPIN note, empty/short/too-long, and non-ASCII safety
+- Ran cargo test: 10 passed, 0 failed
+- Rebuilt pkg/ with wasm-pack build --target web (5.77s) and removed pkg/.gitignore
+- Verified with git status --short -u that all 5 pkg/ files remain visible to git
+- Did not touch any UI files (index.html, style.css, app.js)
+Files changed:
+- Cargo.toml, Cargo.lock, src/lib.rs, pkg/*, WORKLOG.txt
+Decision and reason:
+- Used serde + serde_json (approved by user) for safe, clean structured JSON output from Rust to JS without manual string escaping.
+- Rejected non-ASCII input before slicing &s[a..b] so multi-byte UTF-8 input can never panic.
+- No other FileSure candidates' repositories were accessed or copied.
+Mistake found and how it was fixed:
+- Mistake 1: Initially proposed excluding PN (Maharashtra, RoC Pune) and TZ (Tamil Nadu, RoC Coimbatore) as unverified secondary codes, even though they appear in real CINs. Fixed by adding both PN and TZ to lookup_state() with comments noting they are confirmed from real CINs, and adding unit tests for them.
+--------------------------------------------------------------------------------
+[2026-12-30 02:14 IST] Step 4: Validator Edge-Case Fixes & Responsive UI
+What was done:
+- Audited and fixed 5 edge cases in src/lib.rs with 4 new unit tests (14 total):
+  1. Year 0000 -> previously passed (only checked 4 digits); now rejected at [9-12]
+  2. Future year like 2099 -> previously passed; now rejected if > MAX_YEAR (2026) or < MIN_YEAR (1850)
+  3. Spaces or hyphens inside a CIN -> previously fell into generic length error; now gives a clear "CIN must not contain spaces or hyphens" error
+  4. LLPIN without hyphen (e.g. AAA1234) -> previously gave generic length error; now reports missing hyphen at position 4 with segment breakdown
+  5. Registration number 000000 -> previously passed; now rejected at [16-21]
+- Built responsive plain HTML/CSS/JS UI (index.html, style.css, app.js):
+  - textContent only (zero innerHTML)
+  - Segment chips work on hover, keyboard focus, AND tap/click
+  - "Try example" button loads and checks L17110MH1973PLC019786
+  - Separate messages for empty, wrong format, too long (>64 chars, maxlength=120 on input), and non-ASCII
+  - Shows all 6 decoded results clearly, all errors together, highlighted error/warning segments, and format-check disclaimer
+- Ran cargo test: 14 passed, 0 failed
+- Rebuilt pkg/ with wasm-pack build --target web (2.32s) and removed pkg/.gitignore
+- Verified in browser at 360x740 width: no horizontal overflow (max right edge 334.61px inside 345px body), Try example, segment click, empty input, 70-char input, and multi-error CIN (6 errors highlighted together) all passed with 0 console errors
+- Stopped local HTTP server after verification
+Files changed:
+- src/lib.rs, index.html, style.css, app.js, pkg/*, WORKLOG.txt
+Decision and reason:
+- Used MIN_YEAR = 1850 and MAX_YEAR = 2026 constants in Rust so the year check stays pure, deterministic for cargo test, and easy to edit live.
+- Set maxlength="120" on the HTML input so users can paste >64 chars and see the dedicated "Input is too long" message instead of silent truncation.
+Mistake found and how it was fixed:
+- Mistake 2: Step 3 validator accepted year 0000, future years (e.g. 2099), and registration number 000000, and gave generic length errors for internal CIN spaces/hyphens and LLPIN without hyphen. Fixed all 5 in src/lib.rs with unit tests.
+- Minor UI bug caught before test: default segment selection in app.js checked !segmentDetail.textContent after index 0 already populated it. Fixed to track defaultPick cleanly.
+--------------------------------------------------------------------------------
+[2026-12-30 02:16 IST] Step 5: Dynamic Current Year Fix, README & Git Commit
+What was done:
+- Fixed hardcoded MAX_YEAR = 2026 bug:
+  - Updated validate_id(), validate_id_core(), and validate_cin() in src/lib.rs to accept max_year: u32
+  - Updated app.js to pass new Date().getFullYear() into validate_id(inputEl.value, currentYear)
+  - Added unit test allows_current_year_and_rejects_next_year (valid for current year, invalid for current year + 1)
+  - Updated existing tests to pass TEST_YEAR explicitly so cargo test stays deterministic
+- Ran cargo test: 15 passed, 0 failed
+- Rebuilt pkg/ with wasm-pack build --target web (2.37s) and removed pkg/.gitignore
+- Created README.md covering what it does, JS -> Rust/WASM -> JSON -> UI flow, code table sources and limits, decisions, local run commands, and GitHub Pages deploy steps
+- Verified no emails, API keys, or personal data in project files
+- Committed all files (including pkg/) to git; noted no remote origin is configured yet for git push
+Files changed:
+- src/lib.rs, app.js, README.md, pkg/*, WORKLOG.txt
+Decision and reason:
+- Passing new Date().getFullYear() from JS keeps the Rust core pure and deterministic for unit tests while ensuring 2027+ CINs are accepted automatically without rebuilding WASM.
+Mistake found and how it was fixed:
+- Mistake 3: Hardcoded MAX_YEAR = 2026 would have rejected valid 2027 CINs when reviewed in January. Fixed by passing max_year from JavaScript and adding explicit unit tests for current year (valid) and current year + 1 (invalid).
+--------------------------------------------------------------------------------
