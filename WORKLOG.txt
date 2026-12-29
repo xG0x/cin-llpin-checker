@@ -106,3 +106,20 @@ Decision and reason:
 Mistake found and how it was fixed:
 - Mistake 3: Hardcoded MAX_YEAR = 2026 would have rejected valid 2027 CINs when reviewed in January. Fixed by passing max_year from JavaScript and adding explicit unit tests for current year (valid) and current year + 1 (invalid).
 --------------------------------------------------------------------------------
+[2026-12-30 02:22 IST] Step 6: GitHub Repo Creation, Push & GitHub Pages Deploy
+What was done:
+- Set local git config for this repo only (user.name "xG0x", user.email "149291629+xG0x@users.noreply.github.com")
+- Committed all 15 staged files (including pkg/) on branch main (commit 3939d74)
+- Created public empty GitHub repository: https://github.com/xG0x/cin-llpin-checker
+- Added origin remote and pushed main branch
+- Verified via GitHub API that all 15 files including pkg/ (cin_llpin_checker.js, cin_llpin_checker.d.ts, cin_llpin_checker_bg.wasm, cin_llpin_checker_bg.wasm.d.ts, package.json, README.md) are present and no .env or personal data exists
+- Enabled GitHub Pages from main / (root) via GitHub API -> https://xg0x.github.io/cin-llpin-checker/
+- Waited for Pages build status "built", opened live URL in browser, clicked "Try example" (L17110MH1973PLC019786), verified "Valid CIN format", all decoded fields, disclaimer, and 0 console errors (first load had a transient 503 on app.js right after Pages finished building; clean 200 on reload)
+Files changed:
+- Updated WORKLOG.txt
+Decision and reason:
+- Used GitHub noreply email and repo-local git config so no personal email is stored in repo history or files.
+- Enabled GitHub Pages directly via GitHub API using the GitHub plugin.
+Mistake found and how it was fixed:
+- None.
+--------------------------------------------------------------------------------
