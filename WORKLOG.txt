@@ -139,3 +139,15 @@ Decision and reason:
 Mistake found and how it was fixed:
 - Mistake 4: Called TG, OR, and UR "old codes" and left a stale "1900..=2099" comment above validate_cin(). Fixed labels, comments, README wording, and added unit test assertions.
 --------------------------------------------------------------------------------
+[2026-12-30 02:40 IST] Step 8: Fix Invalid Summary Message When No Segments Shown
+What was done:
+- Updated app.js so "Check the highlighted positions below." is only shown when segment chips are displayed
+- When no segment chips are shown (e.g. wrong length), it now displays "Found 1 issue. See the details below." (with proper singular/plural)
+- Changed nothing else; committed and pushed to main; verified on live site
+Files changed:
+- app.js, WORKLOG.txt
+Decision and reason:
+- Avoids telling users to check highlighted positions when there are no segment chips rendered.
+Mistake found and how it was fixed:
+- Mistake 5: app.js always appended "Check the highlighted positions below." even for length errors with no segment chips. Fixed by checking hasSegments first.
+--------------------------------------------------------------------------------

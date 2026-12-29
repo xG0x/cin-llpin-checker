@@ -89,6 +89,9 @@ function renderResult(res) {
   }
 
   // 2. Separate category-specific message
+  const hasSegments = Boolean(
+    res.decoded && Array.isArray(res.decoded.segments) && res.decoded.segments.length > 0
+  );
   if (res.error_category === "EMPTY") {
     categoryMsg.textContent = "Nothing was entered. Paste a 21-character CIN or an LLPIN like AAA-1234, or click \"Try example\".";
     categoryMsg.classList.remove("hidden");
@@ -99,7 +102,11 @@ function renderResult(res) {
     categoryMsg.textContent = "Only English letters (A-Z), digits (0-9), and hyphen (-) are allowed.";
     categoryMsg.classList.remove("hidden");
   } else if (!res.valid) {
-    categoryMsg.textContent = `Found ${res.errors.length} issue${res.errors.length > 1 ? "s" : ""}. Check the highlighted positions below.`;
+    const noun = res.errors.length === 1 ? "issue" : "issues";
+    const tail = hasSegments
+      ? "Check the highlighted positions below."
+      : "See the details below.";
+    categoryMsg.textContent = `Found ${res.errors.length} ${noun}. ${tail}`;
     categoryMsg.classList.remove("hidden");
   } else {
     categoryMsg.classList.add("hidden");
@@ -108,7 +115,7 @@ function renderResult(res) {
   // 3. Interactive segment chips (hover AND tap)
   clearElement(segmentsGrid);
   segmentDetail.classList.add("hidden");
-  if (res.decoded && Array.isArray(res.decoded.segments) && res.decoded.segments.length > 0) {
+  if (hasSegments) {
     segmentsWrapper.classList.remove("hidden");
     let defaultPick = null;
     res.decoded.segments.forEach((seg, index) => {
