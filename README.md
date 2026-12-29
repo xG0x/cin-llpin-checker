@@ -62,7 +62,7 @@ Status banner + interactive segment chips + decoded details + warnings + errors 
 - **State codes (`lookup_state` in `src/lib.rs`):**
   - Standard Indian state/UT codes cross-checked against `ddvat.gov.in` (government source).
   - `PN` (Maharashtra, RoC Pune) and `TZ` (Tamil Nadu, RoC Coimbatore): **confirmed from real CIN examples**.
-  - `OR` / `OD` (Odisha), `TG` / `TS` (Telangana), `UR` / `UT` (Uttarakhand): both old and new codes included.
+  - `OR` / `OD` (Odisha), `TG` / `TS` (Telangana), `UR` / `UT` (Uttarakhand): both variants appear in real CINs and return plain state names.
   - Excluded: `ME`, `MR`, `AD`, `BH`, `MI` (if entered, they trigger an `Unrecognised code` warning instead of failing).
 - **Company type codes (`lookup_company_type` in `src/lib.rs`):**
   - `PLC`, `PTC`, `FTC`, `GOI`, `SGC`: widely documented across secondary CA/legal references.

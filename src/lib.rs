@@ -74,7 +74,7 @@ pub struct ValidationResult {
 /// Source notes:
 /// - Standard codes from ddvat.gov.in (gov site).
 /// - PN (Maharashtra, RoC Pune) and TZ (Tamil Nadu, RoC Coimbatore): confirmed from real CINs.
-/// - OR/OD (Odisha), TG/TS (Telangana), UR/UT (Uttarakhand): kept per approved list (old + new).
+/// - OR/OD (Odisha), TG/TS (Telangana), UR/UT (Uttarakhand): both variants appear in real CINs.
 /// - Excluded: ME, MR, AD, BH, MI (unknown codes trigger an "Unrecognised code" warning).
 fn lookup_state(code: &str) -> Option<&'static str> {
     match code {
@@ -104,19 +104,19 @@ fn lookup_state(code: &str) -> Option<&'static str> {
         "MZ" => Some("Mizoram"),
         "NL" => Some("Nagaland"),
         "OD" => Some("Odisha"),
-        "OR" => Some("Odisha (old code)"),
+        "OR" => Some("Odisha"),
         "PB" => Some("Punjab"),
         "PN" => Some("Maharashtra (RoC Pune)"), // Confirmed from real CINs
         "PY" => Some("Puducherry"),
         "RJ" => Some("Rajasthan"),
         "SK" => Some("Sikkim"),
-        "TG" => Some("Telangana (old code)"),
+        "TG" => Some("Telangana"),
         "TN" => Some("Tamil Nadu"),
         "TR" => Some("Tripura"),
         "TS" => Some("Telangana"),
         "TZ" => Some("Tamil Nadu (RoC Coimbatore)"), // Confirmed from real CINs
         "UP" => Some("Uttar Pradesh"),
-        "UR" => Some("Uttarakhand (old code)"),
+        "UR" => Some("Uttarakhand"),
         "UT" => Some("Uttarakhand"),
         "WB" => Some("West Bengal"),
         _ => None,
@@ -307,6 +307,26 @@ pub fn validate_id_core(raw_input: &str, max_year: u32) -> ValidationResult {
                     disclaimer: DISCLAIMER.to_string(),
                 }
             } else {
+                let reason = if (17..=20).contains(&len) {
+                    let missing = 21 - len;
+                    let noun = if missing == 1 { "character" } else { "characters" };
+                    format!(
+                        "Expected 21 characters for a CIN ({} {} missing), got {}. (LLPIN is 8 characters like AAA-1234.)",
+                        missing, noun, len
+                    )
+                } else if (22..=25).contains(&len) {
+                    let extra = len - 21;
+                    let noun = if extra == 1 { "character" } else { "characters" };
+                    format!(
+                        "Expected 21 characters for a CIN ({} extra {}), got {}. (LLPIN is 8 characters like AAA-1234.)",
+                        extra, noun, len
+                    )
+                } else {
+                    format!(
+                        "Expected 21 characters for a CIN or 8 characters for an LLPIN (AAA-1234), but got {}.",
+                        len
+                    )
+                };
                 ValidationResult {
                     valid: false,
                     input: clean,
@@ -316,10 +336,7 @@ pub fn validate_id_core(raw_input: &str, max_year: u32) -> ValidationResult {
                         position: "all".to_string(),
                         segment: "Length".to_string(),
                         value: format!("{} characters", len),
-                        reason: format!(
-                            "Expected 21 characters for a CIN or 8 characters for an LLPIN (AAA-1234), but got {}.",
-                            len
-                        ),
+                        reason,
                     }],
                     warnings: Vec::new(),
                     decoded: None,
@@ -334,7 +351,7 @@ pub fn validate_id_core(raw_input: &str, max_year: u32) -> ValidationResult {
 /// [1]     Listing status: L or U
 /// [2-6]   Industry code: 5 digits
 /// [7-8]   State code: 2 letters (unknown code => warning, NOT invalid)
-/// [9-12]  Year: 4 digits (must be 1900..=2099? kept simple: 4 digits)
+/// [9-12]  Year: 4 digits (must be MIN_YEAR..=max_year)
 /// [13-15] Company type: 3 letters (unknown code => warning, NOT invalid)
 /// [16-21] Registration number: 6 digits
 fn validate_cin(s: &str, max_year: u32) -> ValidationResult {
@@ -900,11 +917,24 @@ mod tests {
             Some("Not-for-Profit / Section 8 Company")
         );
 
-        for code in ["OR", "OD", "TG", "TS", "UR", "UT"] {
-            let cin = format!("U12345{}2020PTC000001", code);
+        for (code, expected_name) in [
+            ("OR", "Odisha"),
+            ("OD", "Odisha"),
+            ("TG", "Telangana"),
+            ("TS", "Telangana"),
+            ("UR", "Uttarakhand"),
+            ("UT", "Uttarakhand"),
+        ] {
+            let cin = format!("U12345{}2021PTC000001", code);
             let res = validate_id_core(&cin, TEST_YEAR);
             assert!(res.valid, "Expected valid for state code {}", code);
             assert!(res.warnings.is_empty(), "Unexpected warning for {}", code);
+            assert_eq!(
+                res.decoded.unwrap().state_name.as_deref(),
+                Some(expected_name),
+                "Unexpected state name for {}",
+                code
+            );
         }
     }
 
@@ -1059,5 +1089,16 @@ mod tests {
         assert_eq!(res.errors.len(), 1);
         assert_eq!(res.errors[0].position, "16-21");
         assert!(res.errors[0].reason.contains("000000"));
+    }
+
+    #[test]
+    fn reports_missing_or_extra_chars_near_21() {
+        let short_20 = validate_id_core("L17110MH1973PLC01978", TEST_YEAR);
+        assert!(!short_20.valid);
+        assert!(short_20.errors[0].reason.contains("1 character missing"));
+
+        let long_22 = validate_id_core("L17110MH1973PLC0197861", TEST_YEAR);
+        assert!(!long_22.valid);
+        assert!(long_22.errors[0].reason.contains("1 extra character"));
     }
 }

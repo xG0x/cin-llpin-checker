@@ -123,3 +123,19 @@ Decision and reason:
 Mistake found and how it was fixed:
 - None.
 --------------------------------------------------------------------------------
+[2026-12-30 02:27 IST] Step 7: State Name Fix, Near-21 Length Hint & Comment Cleanup
+What was done:
+- Changed OR -> "Odisha", TG -> "Telangana", UR -> "Uttarakhand" (removed "(old code)" labels) in src/lib.rs
+- Updated comments in src/lib.rs and README.md so OR/OD, TG/TS, UR/UT are described as valid variants used in real CINs rather than old/new
+- Added missing/extra character count hint for wrong lengths near 21 (17..=20 and 22..=25)
+- Removed stale "1900..=2099" comment above validate_cin() (now reads MIN_YEAR..=max_year)
+- Updated confirms_tz_and_npl_and_old_new_state_codes test to assert exact plain state names for 2021 CINs, and added reports_missing_or_extra_chars_near_21 test
+- Ran cargo test, rebuilt pkg/ with wasm-pack build --target web, removed pkg/.gitignore, committed, and pushed to main
+Files changed:
+- src/lib.rs, README.md, pkg/*, WORKLOG.txt
+Decision and reason:
+- Real 2021 CINs use TG, OR, and UR, so labelling them "(old code)" was misleading.
+- Reporting exact missing/extra counts near length 21 makes typos much easier to spot.
+Mistake found and how it was fixed:
+- Mistake 4: Called TG, OR, and UR "old codes" and left a stale "1900..=2099" comment above validate_cin(). Fixed labels, comments, README wording, and added unit test assertions.
+--------------------------------------------------------------------------------
